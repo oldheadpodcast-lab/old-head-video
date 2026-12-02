@@ -667,7 +667,16 @@ async function backup(){try{
    m.posterOverride=data;
   }
  }
- const blob=new Blob([JSON.stringify({app:'Old Head Video',version:16,exported:new Date().toISOString(),state:copy},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='OldHeadVideo_V16_Backup_'+todayLocal()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
+ const blob=new Blob([JSON.stringify({app:'Old Head Video',version:16,exported:new Date().toISOString(),state:copy},null,2)],{type:'application/json'});
+ const filename='OldHeadVideo_V16_Backup_'+todayLocal()+'.json';
+ const download=()=>{const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000)};
+ const file=new File([blob],filename,{type:'application/json'});
+ let shareable=false;try{shareable=!!(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]}))}catch(e){}
+ if(!shareable){download();return}
+ const share=()=>navigator.share({files:[file]});
+ const promptSave=()=>{const dialog=document.createElement('dialog');dialog.style.cssText='max-width:90vw;max-height:85vh;overflow:auto;padding:20px;border:1px solid #777;border-radius:12px;background:#171717;color:white';dialog.innerHTML='<p>Backup ready. Choose Save to Files in the share menu.</p><div class="actions"><button class="primary">Save Backup</button><button>Download Instead</button><button>Cancel</button></div>';document.body.append(dialog);const buttons=dialog.querySelectorAll('button');dialog.addEventListener('close',()=>dialog.remove());buttons[0].onclick=async()=>{try{await share();dialog.close()}catch(e){if(e.name==='AbortError'){dialog.close()}else{alert('Sharing is unavailable. Choose Download Instead.')}}};buttons[1].onclick=()=>{download();dialog.close()};buttons[2].onclick=()=>dialog.close();dialog.showModal()};
+ if(navigator.userActivation&&!navigator.userActivation.isActive){promptSave();return}
+ try{await share()}catch(e){if(e.name==='AbortError')return;promptSave()}
 }catch(error){alert('Backup could not be completed: '+error.message)}}
 function startHistoryEdit(id){let h=state.history.find(x=>(x.entryId||x.id)===id);if(!h)return;historyEditId=id;historyDraft={date:h.date||'',rating:h.rating||0};render()}
 function cancelHistoryEdit(){historyEditId=null;historyDraft=null;render()}
